@@ -46,13 +46,14 @@ texto = "Pedir hora para el viernes"
 +++
 ```
 
-**Los encargos** dicen a qué viene una clienta, no cómo se hace. Cubren lo que el producto promete, también lo que crees que falla.
+**Los encargos** dicen a qué viene una clienta, no cómo se hace, y entre todos cubren lo que el producto promete. Los fallos que ya conozcas se los cuentas a Abel, fuera de la ficha: si una clienta se toparía con ellos, Charo también.
 
 | Bien | Mal |
 |---|---|
 | Pedir hora para el viernes | Pulsar «Reservar» en /pedir |
 | Anular la cita | Anular la cita desde Mis citas (botón gris) |
 | Enterarte de cuánto cuesta | Comprobar que la tabla de precios carga |
+| Mirar cómo va tu reparación | Mirar cómo va con el resguardo en minúsculas (sabes que ahí falla) |
 
 **`tambien`:** Charo no puede salir de `url` y de lo que pongas aquí. Mira de qué servidores carga cosas la web (letras, imágenes, API, pagos): si falta uno, parecerá rota sin estarlo.
 
