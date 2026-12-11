@@ -29,7 +29,7 @@ class PruebaEncierro(unittest.TestCase):
     def lanza(self, caso, **cambios):
         datos = dict(carpeta=self.carpeta, instrucciones="Eres Charo", mensaje="Pide hora",
                      modo="charo", salida=self.raiz / "apuntes.jsonl", ids=("E1", "E2"),
-                     dominios=("127.0.0.1", "pagos.prueba.es"))
+                     dominios=("127.0.0.1:8941", "localhost:8941", "pagos.prueba.es"))
         with mock.patch.dict(os.environ, {"CHARO_CLAUDE": str(FALSO), "CHARO_FALSO": caso,
                                           "CHARO_FALSO_ARGS": str(self.notas)}):
             return encerrar(Encierro(**(datos | cambios)))
@@ -95,7 +95,8 @@ class PruebaEncierro(unittest.TestCase):
     def test_no_puede_salir_de_la_web(self):
         self.lanza("bien")
         args = self.guion()["pw"]["browser"]["launchOptions"]["args"]
-        self.assertEqual(args, ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE pagos.prueba.es"])
+        self.assertEqual(args, ["--host-resolver-rules=MAP 127.0.0.1:8941 127.0.0.1, MAP localhost:8941 127.0.0.1, "
+                                "MAP * ~NOTFOUND, EXCLUDE pagos.prueba.es"])
 
     def test_la_carpeta_no_lleva_secretos(self):
         self.lanza("bien")

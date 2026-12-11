@@ -55,7 +55,8 @@ def _conectores(e: Encierro, config: Path) -> Path:
         "-I", str(LIBRETA), "--modo", e.modo, "--salida", str(e.salida), "--carpeta", str(e.carpeta),
         "--ids", ",".join(e.ids), "--conocidas", ",".join(e.conocidas)]}}
     if e.navegador:
-        reglas = ", ".join(["MAP * ~NOTFOUND", *(f"EXCLUDE {d}" for d in e.dominios)])
+        reglas = ", ".join([*(f"MAP {d} 127.0.0.1" for d in e.dominios if ":" in d), "MAP * ~NOTFOUND",
+                            *(f"EXCLUDE {d}" for d in e.dominios if ":" not in d)])
         pw = config / "pw.json"
         pw.write_text(json.dumps({
             "browser": {"isolated": True, "launchOptions": {

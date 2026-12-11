@@ -1,7 +1,11 @@
 import fcntl
+import http.server
 import json
+import os
+import signal
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -10,6 +14,7 @@ from unittest import mock
 from charo import ronda
 from charo.encierro import Fin
 from charo.uso import Uso
+from pruebas.test_encierro import vive
 from pruebas.test_ficha import BUENA
 
 
@@ -39,7 +44,7 @@ class PruebaRonda(unittest.TestCase):
         self.llamadas, self.visitas, self.dictamenes, self.fines = [], {}, {}, {}
         self.informes, self.caidas = [], []
         self.viva = True
-        for nombre, valor in (("encerrar", self.encerrar), ("CACHE", raiz / "cache"),
+        for nombre, valor in (("encerrar", self.encerrar), ("CACHE", raiz / "cache"), ("ESPERA", 0),
                               ("preguntar", lambda *a: "Yo esto no lo firmo."),
                               ("responde", lambda url: self.viva)):
             p = mock.patch.object(ronda, nombre, valor)
@@ -361,6 +366,65 @@ class PruebaRonda(unittest.TestCase):
         with self.assertRaises(ronda.Alto):
             ronda.perdonar(self.proyecto, "C9")
 
+    def test_perdonar_la_unica_grave_rehace_el_informe(self):
+        self.visitas["visita-1"] = [pega(), *TODOS, ADIOS]
+        self.assertEqual(self.ronda_entera()["resultado"], "NO FIRMA")
+        self.assertIn("FIRMA", ronda.perdonar(self.proyecto, "C1"))
+        self.assertEqual(json.loads(self.ultima("datos.json").read_text())["resultado"], "FIRMA")
+
+    def test_una_queja_perdonada_no_vuelve_a_salir(self):
+        self.visitas["visita-1"] = [pega("me_molesta"), *TODOS, ADIOS]
+        self.ronda_entera()
+        ronda.perdonar(self.proyecto, "C1")
+        datos = json.loads(self.ultima("datos.json").read_text())
+        self.assertEqual((datos["quejas"], datos["perdonadas"]), ([], []))
+
+    def test_perdonar_con_un_paso_en_marcha(self):
+        self.visitas["visita-1"] = [pega(), *TODOS, ADIOS]
+        self.ronda_entera()
+        with (self.charo / "cerrojo").open("w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            with self.assertRaisesRegex(ronda.Alto, "en marcha"):
+                ronda.perdonar(self.proyecto, "C1")
+
+    # dejarlo
+    def test_dejarlo(self):
+        self.empieza()
+        self.paso()
+        self.assertIn("VISITA INCOMPLETA", ronda.dejarlo(self.proyecto))
+        self.assertEqual(self.pasos()["visita-2"], "incompleto")
+        self.empieza()                                  # ya se puede empezar otra
+
+    def test_cambiar_a_produccion_a_media_ronda(self):
+        self.empieza()
+        self.ficha(BUENA.replace('donde = "copia"', 'donde = "produccion"'))
+        codigo, mensaje = self.paso()
+        self.assertEqual((codigo, self.llamadas), (1, []))
+        self.assertIn("producción", mensaje)
+
+    # arrancar
+    def test_espera_a_que_arranque(self):
+        veces = iter([False, False, True])
+        self.empieza()
+        with mock.patch.object(ronda, "responde", lambda url: next(veces, True)), \
+                mock.patch.object(ronda, "ESPERA", 60), mock.patch.object(ronda.time, "sleep", lambda s: None):
+            self.assertEqual(self.paso()[0], 0)
+
+    def test_restablecer_que_deja_algo_en_marcha_no_se_cuelga(self):
+        self.ficha(BUENA.replace('restablecer = ""', 'restablecer = "sleep 30 & echo listo"'))
+        self.empieza()
+        antes = time.monotonic()
+        self.assertEqual(self.paso()[0], 0)
+        self.assertLess(time.monotonic() - antes, 10)
+
+    def test_restablecer_que_no_acaba(self):
+        self.ficha(BUENA.replace('restablecer = ""', 'restablecer = "exec sleep 30"'))
+        self.empieza()
+        with mock.patch.object(ronda, "TOPE_RESTABLECER", 0.2):
+            codigo, mensaje = self.paso()
+        self.assertEqual(codigo, 1)
+        self.assertIn("tarda demasiado", mensaje)
+
     # encierro
     def test_la_carpeta_de_charo_no_esta_en_el_proyecto(self):
         self.visitas["visita-1"] = [pega(), *TODOS, ADIOS]
@@ -377,11 +441,21 @@ class PruebaRonda(unittest.TestCase):
             self.assertIn(trozo, mensaje)
         for trozo in ("En memoria", "1.0", "copia"):        # eso es cosa nuestra
             self.assertNotIn(trozo, mensaje)
-        self.assertEqual(self.llamadas[0].dominios, ("127.0.0.1",))
+        self.assertEqual(self.llamadas[0].dominios, ("127.0.0.1:8941", "localhost:8941"))
 
     def test_la_clave_no_sale_en_los_datos(self):
-        self.ronda_entera()
+        mala = pega(titulo="No entra con azul-ceniza-1958")
+        mala["pasos"] = ["Escribir azul-ceniza-1958"]
+        self.visitas["visita-1"] = [mala, *TODOS, {**ADIOS, "me_ha_gustado": ["Mi clave, azul-ceniza-1958"]}]
+        datos = self.ronda_entera()
         self.assertNotIn("azul-ceniza-1958", self.ultima("datos.json").read_text())
+        self.assertNotIn("azul-ceniza-1958", json.dumps(self.informes[-1]))
+        self.assertEqual(datos["graves"][0]["pasos"], ["Escribir •••"])
+
+    def test_texto_con_saltos_raros_no_se_pierde(self):
+        self.visitas["visita-1"] = [pega(titulo="Una\u2028línea\u0085rara"), *TODOS, ADIOS]
+        with mock.patch.object(json, "dumps", lambda *a, _d=json.dumps, **k: _d(*a, **{**k, "ensure_ascii": False})):
+            self.assertEqual(self.ronda_entera()["resultado"], "NO FIRMA")
 
     def test_estado(self):
         self.empieza()
@@ -407,6 +481,33 @@ class PruebaOrden(unittest.TestCase):
             self.assertEqual(self.lanza("empezar", d), (0, "Empieza la ronda 1."))
             self.assertEqual(self.lanza("estado", d)[0], 0)
             self.assertEqual(self.lanza("perdonar", d, "C9"), (1, "No hay ninguna pega «C9»."))
+
+    def test_si_la_paran_no_deja_a_claude_en_marcha(self):
+        for senal in (signal.SIGTERM, signal.SIGHUP):
+            with tempfile.TemporaryDirectory() as d:
+                callada = type("Callada", (http.server.BaseHTTPRequestHandler,), {"log_message": lambda *a: None})
+                web = http.server.HTTPServer(("127.0.0.1", 0), callada)
+                threading.Thread(target=web.serve_forever, args=(0.02,), daemon=True).start()
+                (Path(d) / ".charo").mkdir()
+                (Path(d) / ".charo" / "ficha.md").write_text(BUENA.replace("8941", str(web.server_port)), encoding="utf-8")
+                args = Path(d) / "args.json"
+                entorno = {**os.environ, "HOME": d, "CHARO_FALSO": "eterno", "CHARO_FALSO_ARGS": str(args),
+                           "CHARO_CLAUDE": str(Path(__file__).parent / "claude_falso.py")}
+                subprocess.run([self.ORDEN, "empezar", d], env=entorno, capture_output=True)
+                p = subprocess.Popen([self.ORDEN, "siguiente", d], env=entorno, stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL)
+                hijo = Path(f"{args}.hijo")
+                for _ in range(100):
+                    if hijo.exists() and hijo.read_text():
+                        break
+                    time.sleep(0.05)
+                pid = int(hijo.read_text())
+                p.send_signal(senal)
+                p.wait(20)
+                time.sleep(0.2)
+                self.assertFalse(vive(pid), senal)
+                web.shutdown()
+                web.server_close()
 
     def test_orden_mal_puesta(self):
         self.assertNotEqual(self.lanza("bailar")[0], 0)

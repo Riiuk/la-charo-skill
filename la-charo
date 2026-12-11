@@ -2,6 +2,7 @@
 """La Charo: la clienta más pesada que existe prueba tu producto."""
 
 import argparse
+import signal
 import sys
 from pathlib import Path
 
@@ -25,12 +26,18 @@ def main() -> int:
     perdonar.add_argument("pega")
     estado = ordenes.add_parser("estado", help="cómo va la ronda")
     estado.add_argument("proyecto")
+    dejarlo = ordenes.add_parser("dejarlo", help="cierra la ronda a medias, como visita incompleta")
+    dejarlo.add_argument("proyecto")
     a = p.parse_args()
+    for senal in (signal.SIGTERM, signal.SIGHUP):      # si la paran, que cierre también a Charo
+        signal.signal(senal, lambda n, _: sys.exit(128 + n))
     try:
         if a.orden == "siguiente":
             codigo, mensaje = ronda.siguiente(a.proyecto)
         elif a.orden == "empezar":
             codigo, mensaje = 0, ronda.empezar(a.proyecto, a.abel_autoriza_produccion)
+        elif a.orden == "dejarlo":
+            codigo, mensaje = 0, ronda.dejarlo(a.proyecto)
         elif a.orden == "perdonar":
             codigo, mensaje = 0, ronda.perdonar(a.proyecto, a.pega)
         else:

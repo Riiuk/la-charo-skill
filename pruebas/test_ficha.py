@@ -52,11 +52,24 @@ class PruebaFicha(unittest.TestCase):
         self.assertEqual([e.id for e in f.encargos], ["E1", "E2", "E3"])
         self.assertEqual(f.encargos[1].texto, "Cambiar la hora")
         self.assertEqual(f.producto, "Citas de la peluquería")
-        self.assertEqual(f.dominios, ("127.0.0.1",))
+        self.assertEqual(f.dominios, ("127.0.0.1:8941", "localhost:8941"))
 
     def test_los_dominios_llevan_los_de_tambien(self):
         f = leer(self.escribe(BUENA.replace("tambien = []", 'tambien = ["pagos.prueba.es"]')))
-        self.assertEqual(f.dominios, ("127.0.0.1", "pagos.prueba.es"))
+        self.assertEqual(f.dominios, ("127.0.0.1:8941", "localhost:8941", "pagos.prueba.es"))
+
+    def test_los_dominios_de_fuera_y_los_locales(self):
+        con = lambda url, tambien: leer(self.escribe(BUENA.replace("http://127.0.0.1:8941/", url).replace(
+            "tambien = []", f"tambien = {tambien}"))).dominios
+        self.assertEqual(con("https://citas.es/app", '["*.supabase.co", "api.citas.es:8443"]'),
+                         ("citas.es", "*.supabase.co", "api.citas.es"))
+        self.assertEqual(con("http://localhost/", '["127.0.0.1:54321"]'),
+                         ("127.0.0.1:80", "localhost:80", "127.0.0.1:54321", "localhost:54321"))
+
+    def test_tambien_mal_escrito(self):
+        for malo in ("https://x.supabase.co", "x.es/api", "dos palabras", "localhost", "x.es, EXCLUDE *"):
+            fallos = self.fallos(BUENA.replace("tambien = []", f'tambien = ["{malo}"]'))
+            self.assertIn(f"«{malo}»", fallos[0])
 
     def test_dice_todos_los_fallos_a_la_vez(self):
         mala = BUENA.replace("terminado = true", "terminado = false").replace(

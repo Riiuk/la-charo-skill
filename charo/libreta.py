@@ -168,9 +168,11 @@ class Libreta:
     def juntar(self, d):
         vistas = []
         for grupo in d["grupos"]:
-            pegas, misma = grupo.get("pegas"), grupo.get("misma_que", "")
+            pegas, misma = grupo.get("pegas"), grupo.get("misma_que")
             if not isinstance(pegas, list) or not pegas:
                 raise Rechazo("Cada grupo lleva en «pegas» al menos una.")
+            if not isinstance(misma, str):
+                raise Rechazo("Cada grupo lleva «misma_que», vacío si no es ninguna conocida.")
             if misma and misma not in self.conocidas:
                 raise Rechazo(f"No hay ninguna pega conocida «{misma}».")
             vistas += pegas
@@ -197,6 +199,8 @@ def responder(libreta, mensaje):
             dicho, mal = libreta.apuntar(params.get("name"), params.get("arguments")), False
         except Rechazo as e:
             dicho, mal = str(e), True
+        except Exception:                # que un texto imposible no deje a Charo sin libreta
+            dicho, mal = "Eso no se puede apuntar así. Escríbelo de otra manera.", True
         return {"result": {"content": [{"type": "text", "text": dicho}], "isError": mal}}
     return {"error": {"code": -32601, "message": f"No conozco «{metodo}»."}}
 
@@ -218,8 +222,7 @@ def main():
             continue
         if not isinstance(mensaje, dict) or "id" not in mensaje:
             continue
-        print(json.dumps({"jsonrpc": "2.0", "id": mensaje["id"], **responder(libreta, mensaje)},
-                         ensure_ascii=False), flush=True)
+        print(json.dumps({"jsonrpc": "2.0", "id": mensaje["id"], **responder(libreta, mensaje)}), flush=True)
 
 
 if __name__ == "__main__":

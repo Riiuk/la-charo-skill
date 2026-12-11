@@ -6,9 +6,11 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 
@@ -17,6 +19,8 @@ from charo.encierro import Encierro, Fin, encerrar, preguntar
 from charo.ficha import Ficha, FichaMala, leer
 
 SIGUE, ACABADA, APP_CAIDA, PAUSA, ERROR = 0, 10, 3, 75, 1
+ESPERA = 60                 # segundos que se le dan al producto para arrancar
+TOPE_RESTABLECER = 600
 CACHE = Path.home() / ".cache" / "la-charo"
 
 
@@ -46,7 +50,7 @@ def _apuntes(ruta: Path) -> list[dict]:
     if not ruta.exists():
         return []
     apuntes = []
-    for linea in ruta.read_text(encoding="utf-8").splitlines():
+    for linea in ruta.read_text(encoding="utf-8").split("\n"):
         try:
             apuntes.append(json.loads(linea))
         except ValueError:              # la última, si se mató a medias
@@ -119,6 +123,7 @@ def empezar(proyecto: Path, autoriza_produccion: bool = False) -> str:
     for carpeta in (ronda.capturas, ronda.notas):
         carpeta.mkdir(parents=True, exist_ok=True)
     repaso = ["repaso"] if ronda.pegas_pendientes() else []
+    ronda.estado["autorizada"] = autoriza_produccion
     ronda.estado["pasos"] = [_paso(p) for p in (*repaso, "visita-1", "visita-2", "visita-3", "juntar", "informe")]
     ronda.guardar()
     return f"Empieza la ronda {ronda.numero}."
@@ -136,15 +141,21 @@ def _ignorar(proyecto: Path) -> None:
 
 # ── siguiente ────────────────────────────────────────────────────────────────
 
+@contextmanager
+def _cerrojo(proyecto: Path):
+    with (proyecto / ".charo" / "cerrojo").open("w") as cerrojo:
+        try:
+            fcntl.flock(cerrojo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Alto("Ya hay un paso en marcha.") from None
+        yield
+
+
 def siguiente(proyecto: Path) -> tuple[int, str]:
     proyecto = Path(proyecto).resolve()
     try:
-        ronda = _ultima(proyecto)
-        with (proyecto / ".charo" / "cerrojo").open("w") as cerrojo:
-            try:
-                fcntl.flock(cerrojo, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                raise Alto("Ya hay un paso en marcha.") from None
+        _ultima(proyecto)
+        with _cerrojo(proyecto):
             ronda = _ultima(proyecto)
             paso = ronda.pendiente
             if not paso:
@@ -157,6 +168,8 @@ def siguiente(proyecto: Path) -> tuple[int, str]:
 
 def _hacer(ronda: Ronda, paso: dict) -> str:
     ficha = _ficha(ronda.proyecto)
+    if ficha.donde == "produccion" and not ronda.estado.get("autorizada"):
+        raise Alto("Esto está en producción y Abel no lo ha autorizado en esta ronda.")
     _comprobar_uso(ronda)
     id = paso["id"]
     if id.startswith("visita-"):
@@ -191,12 +204,21 @@ def _pausa(u: uso.Uso) -> Alto:
 def _preparar(ronda: Ronda, ficha: Ficha) -> None:
     """Antes de cada visita: los datos del duplicado como al principio y la app en pie."""
     if ficha.restablecer:
-        r = subprocess.run(ficha.restablecer, shell=True, cwd=ronda.proyecto, capture_output=True, text=True,
-                           timeout=600)
-        if r.returncode:
-            raise Alto(f"No se han podido restablecer los datos: {(r.stderr or r.stdout).strip()[-300:]}")
-    if not responde(ficha.url):
-        raise Alto(f"El producto no responde en {ficha.url}.", APP_CAIDA)
+        # A un archivo y no a una tubería: si la orden deja algo en marcha, no hay que esperarlo.
+        with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as salida:
+            try:
+                codigo = subprocess.run(ficha.restablecer, shell=True, cwd=ronda.proyecto, stdin=subprocess.DEVNULL,
+                                        stdout=salida, stderr=subprocess.STDOUT, timeout=TOPE_RESTABLECER).returncode
+            except subprocess.TimeoutExpired:
+                raise Alto("«restablecer» tarda demasiado y se ha cortado.") from None
+            if codigo:
+                salida.seek(0)
+                raise Alto(f"No se han podido restablecer los datos: {salida.read().strip()[-300:]}")
+    limite = time.monotonic() + ESPERA
+    while not responde(ficha.url):
+        if time.monotonic() >= limite:
+            raise Alto(f"El producto no responde en {ficha.url}.", APP_CAIDA)
+        time.sleep(2)
 
 
 def _trabajo(ronda: Ronda, paso: dict) -> Path:
@@ -363,10 +385,11 @@ def _informe(ronda: Ronda, paso: dict, ficha: Ficha) -> str:
         "graves": graves,
         "quejas": [p for p in de_estado("pendiente") if not p["grave"]][:pegas.MAX_QUEJAS],
         "arregladas": [p for p in de_estado("arreglada") if p.get("arreglada_en") == ronda.numero],
-        "perdonadas": de_estado("perdonada"),
+        "perdonadas": [p for p in de_estado("perdonada") if p["grave"]],
         "gustado": list(dict.fromkeys(g for a in adioses for g in a["me_ha_gustado"]))[:5],
-        "falto": falto,
+        "falto": list(dict.fromkeys(falto)),
     }
+    datos = _sin_clave(datos, ficha.clave)
     for p in datos["graves"] + datos["quejas"]:
         origen = ronda.charo / f"ronda-{p['evidencia']}" / "capturas" / p["captura"]
         destino = ronda.capturas / p["captura"]
@@ -376,6 +399,17 @@ def _informe(ronda: Ronda, paso: dict, ficha: Ficha) -> str:
     informe.escribir(ronda.carpeta, datos)
     _cerrar(ronda, paso, True)
     return _resumen(ronda)
+
+
+def _sin_clave(datos, clave: str):
+    """La clave de prueba puede estar en los pasos que apuntó Charo: en los informes no sale."""
+    if len(clave) < 4:
+        return datos
+    if isinstance(datos, dict):
+        return {c: _sin_clave(v, clave) for c, v in datos.items()}
+    if isinstance(datos, list):
+        return [_sin_clave(v, clave) for v in datos]
+    return datos.replace(clave, "•••") if isinstance(datos, str) else datos
 
 
 def _que_falto(paso: dict) -> str:
@@ -401,13 +435,32 @@ def _resumen(ronda: Ronda) -> str:
 # ── otras órdenes ────────────────────────────────────────────────────────────
 
 def perdonar(proyecto: Path, id: str) -> str:
-    ronda = _ultima(Path(proyecto).resolve())
-    try:
-        pegas.perdonar(ronda.registro, id)
-    except ValueError as e:
-        raise Alto(str(e)) from None
-    ronda.guardar()
-    return f"{id} queda perdonada."
+    """Abel no va a arreglar esta. Si la ronda ha acabado, el resultado se vuelve a calcular."""
+    proyecto = Path(proyecto).resolve()
+    _ultima(proyecto)
+    with _cerrojo(proyecto):
+        ronda = _ultima(proyecto)
+        try:
+            pegas.perdonar(ronda.registro, id)
+        except ValueError as e:
+            raise Alto(str(e)) from None
+        ronda.guardar()
+        dicho = f"{id} queda perdonada."
+        return dicho if ronda.pendiente else f"{dicho}\n{_informe(ronda, ronda.pasos[-1], _ficha(proyecto))}"
+
+
+def dejarlo(proyecto: Path) -> str:
+    """Cierra una ronda que no se puede acabar. Nunca es una firma."""
+    proyecto = Path(proyecto).resolve()
+    _ultima(proyecto)
+    with _cerrojo(proyecto):
+        ronda = _ultima(proyecto)
+        if not ronda.pendiente:
+            raise Alto(f"La ronda {ronda.numero} ya está acabada.")
+        for paso in ronda.pasos[:-1]:
+            if paso["estado"] == "pendiente":
+                paso["estado"], paso["detalle"] = "incompleto", "Se dejó la ronda a medias."
+        return _informe(ronda, ronda.pasos[-1], _ficha(proyecto))
 
 
 def estado(proyecto: Path) -> str:

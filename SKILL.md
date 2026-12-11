@@ -13,7 +13,8 @@ La Charo es la clienta más pesada que existe y la última prueba de un producto
 python3 CHARO/la-charo empezar "$PWD"        # abre una ronda
 python3 CHARO/la-charo siguiente "$PWD"      # hace UN paso (de 1 a 20 minutos)
 python3 CHARO/la-charo estado "$PWD"         # cómo va
-python3 CHARO/la-charo perdonar "$PWD" C3    # solo si Abel dice que esa no se arregla
+python3 CHARO/la-charo perdonar "$PWD" C3    # solo si Abel dice que esa no se arregla. Recalcula el resultado
+python3 CHARO/la-charo dejarlo "$PWD"        # cierra una ronda que no se puede acabar (VISITA INCOMPLETA)
 ```
 
 ## 1. ¿Se puede?
@@ -23,7 +24,7 @@ python3 CHARO/la-charo perdonar "$PWD" C3    # solo si Abel dice que esa no se a
 
 ## 2. La ficha
 
-`<proyecto>/.charo/ficha.md`. Si ya existe y sigue siendo verdad, úsala sin preguntar. Si no, mira el proyecto, escríbela, **enséñasela a Abel en pocas líneas y espera su visto bueno**: qué es, para quién, los encargos, dónde está la copia de los datos y qué está prohibido.
+`<proyecto>/.charo/ficha.md`. Si ya existe y sigue siendo verdad, úsala sin preguntar. Si no, mira el proyecto, escríbela, **enséñasela a Abel en pocas líneas y espera su visto bueno**: qué es, para quién, los encargos, dónde está la copia de los datos, qué está prohibido y, letra por letra, la orden de `restablecer`.
 
 ```
 +++
@@ -36,7 +37,7 @@ que_sabe = ""                # lo lee Charo. Vacío si es para el público; si n
 url = "http://127.0.0.1:3100/"
 donde = "copia"              # copia | sin datos | produccion
 datos = "Supabase local, proyecto charo-citas, copiado hoy del original"
-tambien = []                 # otros servidores que la web necesita: ["fonts.gstatic.com", "*.supabase.co"]
+tambien = []                 # otros servidores que la web necesita: ["fonts.gstatic.com", "*.supabase.co", "127.0.0.1:54321"]
 usuario = "charo@prueba.es"  # cuenta de prueba, o vacío
 clave = "azul-ceniza-1958"
 prohibido = []               # lo lee Charo: ["Pagar de verdad"]
@@ -55,12 +56,12 @@ texto = "Pedir hora para el viernes"
 | Enterarte de cuánto cuesta | Comprobar que la tabla de precios carga |
 | Mirar cómo va tu reparación | Mirar cómo va con el resguardo en minúsculas (sabes que ahí falla) |
 
-**`tambien`:** Charo no puede salir de `url` y de lo que pongas aquí. Mira de qué servidores carga cosas la web (letras, imágenes, API, pagos): si falta uno, parecerá rota sin estarlo.
+**`tambien`:** Charo no puede salir de `url` y de lo que pongas aquí. Mira de qué servidores carga cosas la web (letras, imágenes, API, pagos): si falta uno, parecerá rota sin estarlo. Los de este ordenador, con su puerto, porque los demás puertos se le cierran.
 
 ## 3. Los datos y el arranque
 
 1. **Duplica los datos** y arranca el producto con el duplicado. Estar en el ordenador de Abel no los hace de prueba: puede haber datos reales en una base local.
-2. `restablecer` solo puede tocar el duplicado. **Si no tienes claro cuál es el original, para y pregunta.**
+2. `restablecer` se lanza solo, antes de cada visita, y solo puede tocar el duplicado. **En cada ronda**, aunque la ficha sea la de antes, comprueba que `url` y `restablecer` siguen apuntando al duplicado y díselo a Abel en una línea. **Si no tienes claro cuál es el original, para y pregunta.**
 3. Que no pueda cobrar, ni mandar correos o mensajes a nadie de verdad: en modo de pruebas o desactivado.
 4. Comprueba que abre, y apunta lo que arrancas para pararlo al final.
 5. Solo si no hay más remedio que usar producción: `donde = "produccion"`, pregunta a Abel **en esta ronda** y, si dice que sí, `empezar … --abel-autoriza-produccion`. Y en `prohibido`: pagar, escribir a personas reales y borrar lo que no haya creado ella.
@@ -73,7 +74,7 @@ Avisa a Abel: puede seguir hablando aquí, pero que no cambie esa app ni cierre 
 |---|---|
 | 0 | Lanza el siguiente |
 | 10 | Ha acabado: punto 5 |
-| 3 | El producto no responde. Arráncalo otra vez y repite |
+| 3 | El producto no responde. Mira por qué (si se ha caído mientras lo usaba Charo, cuéntaselo a Abel), arráncalo y repite. Si no hay manera, `dejarlo` |
 | 75 | Falta uso. Si es de la sesión, la regla general de uso de Abel: programa la reanudación con CronCreate y di la hora. Si es el semanal, avisa y espera |
 | 1 | Lee el mensaje. Si dice que se puede reintentar, repite una vez. Si no, cuéntaselo a Abel |
 

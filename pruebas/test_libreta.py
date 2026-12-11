@@ -98,6 +98,12 @@ class PruebaCharo(PruebaLibreta):
         self.envia("[]")
         self.assertEqual(self.rpc("ping")["result"], {})
 
+    def test_un_texto_imposible_no_la_tumba(self):
+        self.envia('{"jsonrpc":"2.0","id":99,"method":"tools/call","params":{"name":"apuntar_pega","arguments":'
+                   + json.dumps({**PEGA, "frase": "roto"}).replace('"roto"', '"\\ud83d"') + '}}')
+        self.assertEqual(json.loads(self.proceso.stdout.readline())["id"], 99)
+        self.assertEqual(self.rpc("ping")["result"], {})
+
     def test_herramienta_y_metodo_que_no_existen(self):
         self.rechaza("No existe", "dictaminar", **DICTAMEN)
         self.assertEqual(self.rpc("otra/cosa")["error"]["code"], -32601)
@@ -188,6 +194,7 @@ class PruebaSecretario(PruebaLibreta):
 
     def test_inventada_o_vacio(self):
         self.rechaza("v8-1", "juntar", **self.grupos((["v1-1", "v1-2", "v2-1", "v8-1"], "")))
+        self.rechaza("misma_que", "juntar", grupos=[{"pegas": ["v1-1", "v1-2", "v2-1"]}])
         self.rechaza("C5", "juntar", **self.grupos((["v1-1", "v1-2", "v2-1"], "C5")))
         self.rechaza("pegas", "juntar", **self.grupos((["v1-1", "v1-2", "v2-1"], ""), ([], "")))
 
