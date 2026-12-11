@@ -110,7 +110,13 @@ class PruebaInforme(unittest.TestCase):
         for texto in (self.html(d), informe.md(d)):
             self.assertIn("Falla C4", texto)
             self.assertIn("Falla C5", texto)
-            self.assertIn("perdona Abel", texto)
+        self.assertIn("la has perdonado tú", self.html(d))
+        self.assertIn("perdonada: no se arregla", informe.md(d))
+
+    def test_no_sale_el_nombre_de_nadie(self):
+        for resultado in ("FIRMA", "NO FIRMA", "VISITA INCOMPLETA"):
+            d = datos(resultado, perdonadas=[pega("C5", estado="perdonada")])
+            self.assertNotIn("Abel", self.html(d) + informe.md(d))
 
     # MD
     def test_md_orden(self):

@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -15,6 +16,7 @@ from charo.libreta import HERRAMIENTAS
 
 PLAYWRIGHT = "@playwright/mcp@0.0.83"
 MODELO = "sonnet"
+CHROMES = ("/opt/google/chrome/chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 LIBRETA = Path(__file__).resolve().parent / "libreta.py"
 _N, _L = "mcp__navegador__browser_", "mcp__libreta__"
 
@@ -48,6 +50,13 @@ class Fin:
 
 def _claude() -> str:
     return os.environ.get("CHARO_CLAUDE", "claude")
+
+
+def faltan() -> list[str]:
+    """Los programas que hacen falta y no están."""
+    hay = {"Claude Code": shutil.which(_claude()), "pnpm": shutil.which("pnpm"),
+           "Google Chrome": any(os.path.exists(c) for c in CHROMES)}
+    return [nombre for nombre, esta in hay.items() if not esta]
 
 
 def _conectores(e: Encierro, config: Path) -> Path:

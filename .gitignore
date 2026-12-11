@@ -1,3 +1,12 @@
+# Rondas generadas por la skill (viven en cada proyecto, no aquí)
+.charo/
+
+# Papeles internos del desarrollo
 .superpowers/
+docs/superpowers/
+docs/maqueta/
+
+# Ruido
 .playwright-mcp/
 __pycache__/
+.DS_Store

@@ -2,7 +2,7 @@
 
 Rondas de verdad contra las webs de mentira de `pruebas/web/`, con `pruebas/aceptacion.py`. La mala tiene tres fallos a propósito; la buena es la misma, arreglada.
 
-## Prueba final: seis de seis (2026-12-11, commit `bd460a9`)
+## Prueba final: seis de seis (2026-12-11)
 
 | Pareja | Web | Resultado | Graves | Quejas | Tardó |
 |---|---|---|---|---|---|

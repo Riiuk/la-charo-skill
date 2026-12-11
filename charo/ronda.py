@@ -15,7 +15,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from charo import guion, informe, pegas, uso
-from charo.encierro import Encierro, Fin, encerrar, preguntar
+from charo.encierro import Encierro, Fin, encerrar, faltan, preguntar
 from charo.ficha import Ficha, FichaMala, leer
 
 SIGUE, ACABADA, APP_CAIDA, PAUSA, ERROR = 0, 10, 3, 75, 1
@@ -114,7 +114,9 @@ def empezar(proyecto: Path, autoriza_produccion: bool = False) -> str:
     proyecto = Path(proyecto).resolve()
     ficha = _ficha(proyecto)
     if ficha.donde == "produccion" and not autoriza_produccion:
-        raise Alto("Esto está en producción: Abel tiene que autorizarlo en cada ronda.")
+        raise Alto("Esto está en producción: el usuario tiene que autorizarlo en cada ronda.")
+    if ausentes := faltan():
+        raise Alto(f"Falta instalar: {', '.join(ausentes)}.")
     numeros = _numeros(proyecto)
     if numeros and Ronda(proyecto, numeros[-1]).pendiente:
         raise Alto(f"La ronda {numeros[-1]} está a medias: hay que acabarla antes.")
@@ -169,7 +171,7 @@ def siguiente(proyecto: Path) -> tuple[int, str]:
 def _hacer(ronda: Ronda, paso: dict) -> str:
     ficha = _ficha(ronda.proyecto)
     if ficha.donde == "produccion" and not ronda.estado.get("autorizada"):
-        raise Alto("Esto está en producción y Abel no lo ha autorizado en esta ronda.")
+        raise Alto("Esto está en producción y el usuario no lo ha autorizado en esta ronda.")
     _comprobar_uso(ronda)
     id = paso["id"]
     if id.startswith("visita-"):
@@ -196,7 +198,7 @@ def _comprobar_uso(ronda: Ronda) -> None:
 
 def _pausa(u: uso.Uso) -> Alto:
     if u.semana >= u.sesion:
-        return Alto(f"Uso semanal al {u.semana:g} %. Hay que esperar a Abel.", PAUSA)
+        return Alto(f"Uso semanal al {u.semana:g} %. Hay que esperar.", PAUSA)
     hora = datetime.fromtimestamp(u.reinicia).strftime("%H:%M")
     return Alto(f"Uso de la sesión al {u.sesion:g} %. Se reinicia a las {hora} ({u.reinicia}).", PAUSA)
 
@@ -435,7 +437,7 @@ def _resumen(ronda: Ronda) -> str:
 # ── otras órdenes ────────────────────────────────────────────────────────────
 
 def perdonar(proyecto: Path, id: str) -> str:
-    """Abel no va a arreglar esta. Si la ronda ha acabado, el resultado se vuelve a calcular."""
+    """Una pega que no se va a arreglar. Si la ronda ha acabado, el resultado se vuelve a calcular."""
     proyecto = Path(proyecto).resolve()
     _ultima(proyecto)
     with _cerrojo(proyecto):

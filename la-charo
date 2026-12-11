@@ -6,6 +6,11 @@ import signal
 import sys
 from pathlib import Path
 
+if sys.platform == "win32":
+    sys.exit("La Charo funciona en Linux y macOS. En Windows, dentro de WSL.")
+if sys.version_info < (3, 12):
+    sys.exit("La Charo necesita Python 3.12 o más nuevo.")
+
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -17,11 +22,11 @@ def main() -> int:
     ordenes = p.add_subparsers(dest="orden", required=True)
     empezar = ordenes.add_parser("empezar", help="empieza una ronda")
     empezar.add_argument("proyecto")
-    empezar.add_argument("--abel-autoriza-produccion", action="store_true")
+    empezar.add_argument("--autorizo-produccion", action="store_true")
     siguiente = ordenes.add_parser("siguiente", help="hace un paso. Sale con 0 si quedan, 10 si ha acabado, "
                                    "3 si el producto no responde, 75 si hay que esperar por uso y 1 si falla")
     siguiente.add_argument("proyecto")
-    perdonar = ordenes.add_parser("perdonar", help="una pega que Abel no va a arreglar")
+    perdonar = ordenes.add_parser("perdonar", help="una pega que no se va a arreglar")
     perdonar.add_argument("proyecto")
     perdonar.add_argument("pega")
     estado = ordenes.add_parser("estado", help="cómo va la ronda")
@@ -35,7 +40,7 @@ def main() -> int:
         if a.orden == "siguiente":
             codigo, mensaje = ronda.siguiente(a.proyecto)
         elif a.orden == "empezar":
-            codigo, mensaje = 0, ronda.empezar(a.proyecto, a.abel_autoriza_produccion)
+            codigo, mensaje = 0, ronda.empezar(a.proyecto, a.autorizo_produccion)
         elif a.orden == "dejarlo":
             codigo, mensaje = 0, ronda.dejarlo(a.proyecto)
         elif a.orden == "perdonar":

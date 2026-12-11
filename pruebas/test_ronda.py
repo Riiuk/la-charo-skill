@@ -4,6 +4,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -44,7 +45,7 @@ class PruebaRonda(unittest.TestCase):
         self.llamadas, self.visitas, self.dictamenes, self.fines = [], {}, {}, {}
         self.informes, self.caidas = [], []
         self.viva = True
-        for nombre, valor in (("encerrar", self.encerrar), ("CACHE", raiz / "cache"), ("ESPERA", 0),
+        for nombre, valor in (("encerrar", self.encerrar), ("CACHE", raiz / "cache"), ("faltan", lambda: []), ("ESPERA", 0),
                               ("preguntar", lambda *a: "Yo esto no lo firmo."),
                               ("responde", lambda url: self.viva)):
             p = mock.patch.object(ronda, nombre, valor)
@@ -318,6 +319,11 @@ class PruebaRonda(unittest.TestCase):
             self.empieza()
         self.empieza(autoriza_produccion=True)
 
+    def test_sin_los_programas_que_hacen_falta(self):
+        with mock.patch.object(ronda, "faltan", lambda: ["pnpm", "Google Chrome"]):
+            with self.assertRaisesRegex(ronda.Alto, "pnpm, Google Chrome"):
+                self.empieza()
+
     def test_ronda_a_medias(self):
         self.empieza()
         with self.assertRaisesRegex(ronda.Alto, "ronda 1 está a medias"):
@@ -481,6 +487,21 @@ class PruebaOrden(unittest.TestCase):
             self.assertEqual(self.lanza("empezar", d), (0, "Empieza la ronda 1."))
             self.assertEqual(self.lanza("estado", d)[0], 0)
             self.assertEqual(self.lanza("perdonar", d, "C9"), (1, "No hay ninguna pega «C9»."))
+
+    def test_donde_no_puede_funcionar_lo_dice(self):
+        for cambio, dicho in (("sys.version_info = (3, 9, 0)", "Python 3.12"), ("sys.platform = 'win32'", "Windows")):
+            r = subprocess.run([sys.executable, "-c", f"import sys, runpy; {cambio}; sys.argv = ['la-charo', 'estado', '.']; "
+                                f"runpy.run_path({str(self.ORDEN)!r}, run_name='__main__')"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn(dicho, r.stdout + r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
+
+    def test_produccion_con_permiso(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / ".charo").mkdir()
+            (Path(d) / ".charo" / "ficha.md").write_text(BUENA.replace('"copia"', '"produccion"'), encoding="utf-8")
+            self.assertEqual(self.lanza("empezar", d)[0], 1)
+            self.assertEqual(self.lanza("empezar", d, "--autorizo-produccion")[0], 0)
 
     def test_si_la_paran_no_deja_a_claude_en_marcha(self):
         for senal in (signal.SIGTERM, signal.SIGHUP):

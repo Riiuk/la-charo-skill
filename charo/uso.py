@@ -23,7 +23,7 @@ class Uso:
 
 
 def leer(ruta: Path | None = None, ahora: float | None = None) -> Uso | None:
-    """Lo que dice la barra de estado de Abel. None si falta, está roto o es viejo."""
+    """Lo que haya apuntado la barra de estado, si el usuario la tiene. None si falta, está roto o es viejo."""
     ruta = ruta or Path.home() / ".claude" / "uso-sesion.json"
     ahora = time.time() if ahora is None else ahora
     try:

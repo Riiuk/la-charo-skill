@@ -26,7 +26,7 @@ texto = "Cambiar la hora"
 [[encargos]]
 texto = "Mirar cuánto cuesta"
 +++
-Notas para Abel.
+Notas.
 '''
 
 UN_ENCARGO = '[[encargos]]\ntexto = "Otra cosa"\n'

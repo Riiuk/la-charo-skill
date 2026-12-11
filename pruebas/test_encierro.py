@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from charo.encierro import Encierro, encerrar, preguntar
+from charo.encierro import Encierro, encerrar, faltan, preguntar
 
 FALSO = Path(__file__).parent / "claude_falso.py"
 
@@ -91,6 +91,13 @@ class PruebaEncierro(unittest.TestCase):
             fin = encerrar(Encierro(carpeta=self.carpeta, instrucciones="", mensaje="", modo="charo",
                                     salida=self.raiz / "a.jsonl", ids=()))
         self.assertEqual(fin.motivo, "error")
+
+    def test_dice_los_programas_que_faltan(self):
+        with mock.patch.dict(os.environ, {"PATH": "/nada", "CHARO_CLAUDE": "claude"}), \
+                mock.patch("charo.encierro.CHROMES", ("/no/hay",)):
+            self.assertEqual(faltan(), ["Claude Code", "pnpm", "Google Chrome"])
+        with mock.patch.dict(os.environ, {"CHARO_CLAUDE": str(FALSO)}):
+            self.assertNotIn("Claude Code", faltan())
 
     def test_no_puede_salir_de_la_web(self):
         self.lanza("bien")
