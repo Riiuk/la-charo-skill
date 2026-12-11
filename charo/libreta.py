@@ -6,9 +6,11 @@ Cada apunte se guarda al momento: si la visita se corta, no se pierde.
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
+MARCA = re.compile(r"\s*\d+(\.\d+)?\s*(,\s*\d+(\.\d+)?\s*){3}")
 SERIAS = ("no_he_podido", "se_ha_roto", "no_me_he_enterado")
 TIPOS = {"string": str, "boolean": bool, "integer": int, "array": list, "object": dict}
 
@@ -41,6 +43,8 @@ HERRAMIENTAS = {
                                "revés. me_molesta: todo lo demás."},
             "encargo": texto("El encargo que estabas haciendo (E1, E2…), o vacío."),
             "captura": texto("El archivo de la captura donde se ve, por ejemplo capturas/1.png."),
+            "marca": texto("Los cuatro números de box (x,y,ancho,alto) que da browser_snapshot para lo que "
+                           "falla, si sale en la captura. Si no lo sabes seguro, vacío."),
         }),
         "marcar_encargo": ("Di si has conseguido hacer un encargo. Hay que marcarlos todos.", {
             "encargo": texto("E1, E2…"),
@@ -136,6 +140,9 @@ class Libreta:
         captura = (self.carpeta / d["captura"]).resolve()
         if not (captura.is_file() and captura.is_relative_to(self.carpeta)):
             raise Rechazo("No encuentro esa captura en tu carpeta. Haz la captura y di cómo se llama el archivo.")
+        marca = d["marca"].strip()
+        if marca and not (MARCA.fullmatch(marca) and all(float(n) > 0 for n in marca.split(",")[2:])):
+            raise Rechazo("La marca son cuatro números separados por comas, o nada.")
         if d["encargo"]:
             self._encargo(d["encargo"])
 

@@ -16,6 +16,7 @@ PEGA = {
     "como_de_mal": "se_ha_roto",
     "encargo": "E1",
     "captura": "p.png",
+    "marca": "8,80,246,22",
 }
 DICTAMEN = {"pega": "C1", "vuelve_a_pasar": True, "condicion": 2, "aviso_a_la_vista": False,
             "explicacion": "Salen tres", "pistas": ["tres POST"], "captura": ""}
@@ -116,6 +117,12 @@ class PruebaCharo(PruebaLibreta):
     def test_pega_sin_captura_o_con_una_de_fuera(self):
         for captura in ("no-existe.png", "../fuera.png", str(self.raiz / "fuera.png"), ".", ""):
             self.rechaza("captura", "apuntar_pega", **{**PEGA, "captura": captura})
+
+    def test_la_marca_son_cuatro_numeros_o_nada(self):
+        for marca in ("8,80", "a,b,c,d", "ref=e5", "8,80,0,22"):
+            self.rechaza("marca", "apuntar_pega", **{**PEGA, "marca": marca})
+        for marca in ("", "8, 80.5, 246, 22"):
+            self.acepta("apuntar_pega", **{**PEGA, "marca": marca})
 
     def test_pega_de_un_encargo_que_no_existe(self):
         self.rechaza("E9", "apuntar_pega", **{**PEGA, "encargo": "E9"})
