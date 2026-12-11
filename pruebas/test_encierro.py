@@ -114,8 +114,10 @@ class PruebaEncierro(unittest.TestCase):
         for t in ("console_messages", "network_requests", "evaluate", "run_code_unsafe"):
             self.assertIn(f"mcp__navegador__browser_{t}", prohibidas.split())
         self.assertNotIn("mcp__navegador__browser_console_messages", permitidas.split())
+        self.assertIn("mcp__navegador__browser_resize", prohibidas.split())     # el tamaño lo pone la visita
         self.lanza("bien", modo="notario", ids=("C1",))
         self.assertIn("mcp__navegador__browser_console_messages", self.opcion("--allowedTools").split())
+        self.assertIn("mcp__navegador__browser_resize", self.opcion("--allowedTools").split())
         self.assertIn("mcp__navegador__browser_evaluate", self.opcion("--disallowedTools").split())
 
     def test_movil_y_ordenador(self):

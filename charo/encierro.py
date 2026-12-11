@@ -19,8 +19,8 @@ LIBRETA = Path(__file__).resolve().parent / "libreta.py"
 _N, _L = "mcp__navegador__browser_", "mcp__libreta__"
 
 PERMITIDAS = tuple("""click close drag file_upload fill_form find handle_dialog hover navigate
-    navigate_back press_key resize select_option snapshot tabs take_screenshot type wait_for""".split())
-PISTAS = ("console_messages", "network_requests")          # solo para el notario
+    navigate_back press_key select_option snapshot tabs take_screenshot type wait_for""".split())
+SOLO_NOTARIO = ("console_messages", "network_requests", "resize")
 PROHIBIDAS = ("drop", "emulate_media", "evaluate", "network_request", "run_code_unsafe")
 
 
@@ -74,13 +74,13 @@ def _herramientas(e: Encierro) -> tuple[set[str], set[str], set[str]]:
     suyas = {_L + t for t in HERRAMIENTAS[e.modo]}
     if not e.navegador:
         return {"Read"} | suyas, set(), suyas
-    pistas = {_N + t for t in PISTAS}
+    del_notario = {_N + t for t in SOLO_NOTARIO}
     permitidas = {"Read"} | suyas | {_N + t for t in PERMITIDAS}
     prohibidas = {_N + t for t in PROHIBIDAS}
     if e.modo == "notario":
-        permitidas |= pistas
+        permitidas |= del_notario
     else:
-        prohibidas |= pistas
+        prohibidas |= del_notario
     return permitidas, prohibidas, suyas | {_N + "navigate", _N + "take_screenshot"}
 
 

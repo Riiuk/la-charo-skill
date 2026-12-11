@@ -28,6 +28,10 @@ def _e(texto) -> str:
     return _html.escape(str(texto))
 
 
+def _dicho(frase: str) -> str:
+    return _e(frase if "«" in frase else f"«{frase}»")
+
+
 def _64(ruta: Path) -> str:
     return base64.b64encode(ruta.read_bytes()).decode()
 
@@ -65,7 +69,7 @@ def _grave(p: dict, capturas: Path) -> str:
                 f'alt="Captura de {_e(p["id"])}: {_e(p["titulo"])}">{_circulo(p["marca"], medidas)}</div>')
     pasos = "".join(f"<li>{_e(x)}</li>" for x in p["pasos"])
     return (f'<section class="{clase}"><div><span class="num">{_e(p["id"])}</span>'
-            f'<p class="suya">«{_e(p["frase"])}»</p><h3>{_e(p["titulo"])}</h3><ol class="pasos">{pasos}</ol></div>{foto}</section>')
+            f'<p class="suya">{_dicho(p["frase"])}</p><h3>{_e(p["titulo"])}</h3><ol class="pasos">{pasos}</ol></div>{foto}</section>')
 
 
 def _lista(pegas: list[dict], extra: str = "") -> str:
@@ -89,7 +93,7 @@ def _motivos(d: dict, capturas: Path) -> str:
 
 def _quejas(d: dict) -> str:
     filas = "".join(
-        f'<div class="queja"><span class="num">{_e(p["id"])}</span><span class="suya">«{_e(p["frase"])}»</span>'
+        f'<div class="queja"><span class="num">{_e(p["id"])}</span><span class="suya">{_dicho(p["frase"])}</span>'
         f'<span>{_e(p["titulo"])}{f" ({_e(p["nota"])})" if p["nota"] else ""}</span></div>' for p in d["quejas"])
     perdonadas = ('<h2 class="bloque">Perdonadas</h2>' + _lista(d["perdonadas"], " (la perdona Abel)")
                   if d["perdonadas"] else "")
@@ -141,7 +145,7 @@ def _l(texto) -> str:
 def _ficha_md(p: dict) -> str:
     pasos = "; ".join(f"{n}) {_l(x)}" for n, x in enumerate(p["pasos"], 1))
     lineas = [f"- [ ] **{p['id']}. {_l(p['titulo'])}**",
-              f"  - Dónde: {_l(p['donde'])}{', en el móvil' if p.get('movil') else ''}",
+              f"  - Dónde: {_l(p['donde'])}{', en el móvil' if p.get('movil') and 'móvil' not in p['donde'] else ''}",
               f"  - Pasos: {pasos}", f"  - Pasa: {_l(p['pasa'])}", f"  - Debería: {_l(p['deberia'])}"]
     if p["captura"]:
         lineas.append(f"  - Captura: capturas/{p['captura']}")

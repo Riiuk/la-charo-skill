@@ -135,6 +135,13 @@ class PruebaInforme(unittest.TestCase):
         m = informe.md(datos(graves=[pega(movil=True)], quejas=[pega("C2", grave=False, nota="no se ha podido repetir")]))
         self.assertIn("Dónde: Pantalla «Reservar», en el móvil", m)
         self.assertIn("no se ha podido repetir", m)
+        m = informe.md(datos(graves=[pega(movil=True, donde="Inicio, en el móvil de 320 px")]))
+        self.assertIn("Dónde: Inicio, en el móvil de 320 px\n", m)
+
+    def test_una_frase_con_comillas_no_las_lleva_dobles(self):
+        h = self.html(datos(graves=[pega(frase="«Error». ¿Error de qué?")]))
+        self.assertIn(">«Error». ¿Error de qué?<", h)
+        self.assertIn(">«Le he dado tres veces.»<", self.html())
 
     # los dos
     def test_escribir(self):
