@@ -65,7 +65,9 @@ def despedida() -> str:
 
 
 def mensaje_despedida(resultado: str, opiniones: list[str], graves: list[dict]) -> str:
-    que = {"FIRMA": "Al final firmas, a regañadientes.",
-           "NO FIRMA": "No firmas."}.get(resultado, "No has podido terminar la visita, así que ni firmas ni dejas de firmar.")
+    que = {"FIRMA": "Ya has firmado: das el visto bueno hoy, tal como está, aunque sea a regañadientes. No pongas "
+                    "condiciones ni digas que firmarás más adelante.",
+           "NO FIRMA": "No has firmado: así como está no das el visto bueno."}.get(
+        resultado, "No has terminado la visita, así que ni has firmado ni has dejado de firmar.")
     return (f"{que}\nLo que dijiste en tus visitas:\n" + "\n".join(f"- {o}" for o in opiniones)
             + ("\nLo peor:\n" + "\n".join(f"- {g['titulo']}" for g in graves) if graves else ""))

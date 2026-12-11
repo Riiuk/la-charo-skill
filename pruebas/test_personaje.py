@@ -55,6 +55,12 @@ class PruebaPersonaje(unittest.TestCase):
         for r in ("FIRMA", "NO FIRMA", "VISITA INCOMPLETA"):
             self.assertIn("Regular", guion.mensaje_despedida(r, ["Regular"], []))
 
+    def test_la_despedida_deja_claro_si_ha_firmado(self):
+        di = lambda r: guion.mensaje_despedida(r, ["Regular"], [])
+        self.assertIn("Ya has firmado", di("FIRMA"))
+        self.assertIn("No has firmado", di("NO FIRMA"))
+        self.assertIn("No has terminado", di("VISITA INCOMPLETA"))
+
     def test_no_quedan_borradores(self):
         for archivo in guion.PERSONAJE.glob("*.md"):
             self.assertGreater(len(archivo.read_text(encoding="utf-8")), 200, archivo.name)
