@@ -3,6 +3,7 @@
 from charo.libreta import SERIAS
 
 MAX_QUEJAS = 10
+PRUEBAS = ("frase", "titulo", "donde", "pasos", "pasa", "deberia", "como_de_mal", "encargo", "captura", "marca", "movil")
 
 
 def nuevo_registro() -> dict:
@@ -22,25 +23,46 @@ def confirmada(dictamen: dict) -> bool:
     return not (dictamen["condicion"] == 3 and dictamen["aviso_a_la_vista"])
 
 
+def _unir(grupos: list[dict]) -> list[dict]:
+    """Los grupos que son la misma pega conocida, en uno."""
+    unidos, conocidos = [], {}
+    for g in grupos:
+        if g["misma_que"] in conocidos:
+            conocidos[g["misma_que"]]["pegas"] += g["pegas"]
+            continue
+        unidos.append({"pegas": list(g["pegas"]), "misma_que": g["misma_que"]})
+        if g["misma_que"]:
+            conocidos[g["misma_que"]] = unidos[-1]
+    return unidos
+
+
 def incorporar(registro: dict, grupos: list[dict], pegas: dict[str, dict], ronda: int) -> list[str]:
-    """Mete en el registro lo encontrado en las visitas. Devuelve las que van al notario."""
+    """Mete en el registro lo encontrado en las visitas. Devuelve las que van al notario.
+
+    Lo que vale es lo que ha visto Charo hoy: si una pega conocida vuelve, sus pasos y su captura
+    son los de hoy, o el notario repetiría los de antes y daría por arreglado lo que no lo está.
+    """
     al_notario = []
-    for grupo in grupos:
+    for grupo in _unir(grupos):
         apuntes = [pegas[i] for i in grupo["pegas"]]
         serias = [a for a in apuntes if a["como_de_mal"] in SERIAS]
         if grupo["misma_que"]:
             pega = buscar(registro, grupo["misma_que"])
-            if pega["estado"] == "perdonada" or (pega["estado"] == "pendiente" and pega["grave"]):
+            pendiente = pega["estado"] == "pendiente"
+            if (pendiente and (pega["grave"] or not serias)) or (
+                    pega["estado"] == "perdonada" and (pega["grave"] or not serias)):
+                pega["vista"] = ronda
                 continue
-            pega["estado"] = "pendiente"
         else:
             registro["ultima"] += 1
-            pega = {**(serias or apuntes)[0], "id": f"C{registro['ultima']}", "ronda": ronda,
-                    "candidata": False, "grave": False, "condicion": 0, "estado": "pendiente",
-                    "nota": "", "pistas": []}
+            pega = {"id": f"C{registro['ultima']}", "ronda": ronda}
             registro["pegas"].append(pega)
+        principal = (serias or apuntes)[0]
+        pega.update({c: principal[c] for c in PRUEBAS if c in principal}, vista=ronda, evidencia=ronda,
+                    otras=[{c: a[c] for c in ("donde", "pasos", "pasa", "movil") if c in a} for a in serias[1:]],
+                    candidata=bool(serias), grave=None if serias else False, condicion=0, estado="pendiente",
+                    nota="", pistas=[])
         if serias:
-            pega["candidata"], pega["grave"] = True, None
             al_notario.append(pega["id"])
     return al_notario
 
@@ -48,7 +70,7 @@ def incorporar(registro: dict, grupos: list[dict], pegas: dict[str, dict], ronda
 def aplicar(registro: dict, id: str, dictamen: dict, ronda: int) -> None:
     pega = buscar(registro, id)
     pega["explicacion"], pega["pistas"] = dictamen["explicacion"], dictamen["pistas"]
-    if not dictamen["vuelve_a_pasar"] and pega["ronda"] < ronda:
+    if not dictamen["vuelve_a_pasar"] and pega["vista"] < ronda:
         pega["estado"], pega["arreglada_en"] = "arreglada", ronda
         return
     pega["grave"] = pega["candidata"] and confirmada(dictamen)

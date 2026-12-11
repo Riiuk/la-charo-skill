@@ -70,6 +70,51 @@ class PruebaRegistro(unittest.TestCase):
         self.assertEqual(incorporar(self.r, [grupo("v1-1", misma="C1")], {"v1-1": apunte()}, 2), [])
         self.assertIs(self.pega("C1")["grave"], True)
 
+    def test_misma_que_lleva_las_pruebas_de_hoy(self):
+        self.pon(apunte())
+        aplicar(self.r, "C1", dictamen(), 1)
+        aplicar(self.r, "C1", dictamen(False), 2)           # con espacios ya va…
+        hoy = {**apunte(titulo="Con guiones no va"), "pasos": ["Poner 612-345-678"], "captura": "2.png"}
+        self.assertEqual(incorporar(self.r, [grupo("v1-1", misma="C1")], {"v1-1": hoy}, 2), ["C1"])
+        p = self.pega("C1")
+        self.assertEqual((p["titulo"], p["pasos"], p["captura"], p["evidencia"]),
+                         ("Con guiones no va", ["Poner 612-345-678"], "2.png", 2))
+        aplicar(self.r, "C1", dictamen(False), 2)           # lo ha visto hoy: no puede darse por arreglada
+        self.assertEqual((p["estado"], p["grave"], p["nota"]), ("pendiente", False, "no se ha podido repetir"))
+
+    def test_una_queja_conocida_que_vuelve_seria_va_al_notario_con_lo_de_hoy(self):
+        self.pon(apunte("me_molesta", "Es feo"))
+        self.assertEqual(incorporar(self.r, [grupo("v1-1", misma="C1")], {"v1-1": apunte(titulo="No va")}, 2), ["C1"])
+        self.assertEqual((self.pega("C1")["titulo"], self.pega("C1")["grave"]), ("No va", None))
+
+    def test_las_demas_serias_del_grupo_tambien_llegan_al_notario(self):
+        otra = {**apunte(), "pasos": ["De otra manera"], "movil": True}
+        incorporar(self.r, [grupo("v1-1", "v2-1", "v2-2")],
+                   {"v1-1": apunte(), "v2-1": otra, "v2-2": apunte("me_molesta")}, 1)
+        self.assertEqual(self.pega("C1")["otras"],
+                         [{"donde": "Inicio", "pasos": ["De otra manera"], "pasa": "Nada", "movil": True}])
+
+    def test_dos_grupos_de_la_misma_son_uno(self):
+        self.pon(apunte())
+        aplicar(self.r, "C1", dictamen(False), 2)
+        grupos = [grupo("v1-1", misma="C1"), grupo("v1-2", misma="C1")]
+        self.assertEqual(incorporar(self.r, grupos, {"v1-1": apunte(), "v1-2": apunte()}, 2), ["C1"])
+        self.assertEqual(len(self.pega("C1")["otras"]), 1)
+
+    def test_arreglada_que_vuelve_como_molestia_es_una_queja(self):
+        self.pon(apunte())
+        aplicar(self.r, "C1", dictamen(), 1)
+        aplicar(self.r, "C1", dictamen(False), 2)
+        self.assertEqual(incorporar(self.r, [grupo("v1-1", misma="C1")], {"v1-1": apunte("me_molesta")}, 2), [])
+        self.assertEqual((self.pega("C1")["estado"], self.pega("C1")["grave"]), ("pendiente", False))
+        self.assertEqual(resultado(self.r, []), "FIRMA")
+
+    def test_una_queja_perdonada_que_vuelve_seria_se_reabre(self):
+        self.pon(apunte("me_molesta"))
+        perdonar(self.r, "C1")
+        self.assertEqual(incorporar(self.r, [grupo("v1-1", misma="C1")], {"v1-1": apunte("me_molesta")}, 2), [])
+        self.assertEqual(incorporar(self.r, [grupo("v1-1", misma="C1")], {"v1-1": apunte()}, 2), ["C1"])
+
     # aplicar
     def test_confirmada_es_grave(self):
         self.pon(apunte())

@@ -51,6 +51,8 @@ class PruebaPersonaje(unittest.TestCase):
         self.assertIn("Lo que tú sabes de esto: abrir una terminal", guion.mensaje_charo(ficha(que_sabe="abrir una terminal")))
         self.assertIn("- pagar", guion.mensaje_charo(ficha(prohibido=("pagar",))))
         self.assertIn("(en el móvil)", guion.mensaje_notario(ficha(), [{**PEGA, "movil": True}]))
+        otra = {"donde": "Inicio", "pasos": ["De otra manera"], "pasa": "Nada", "movil": True}
+        self.assertIn("De otra manera", guion.mensaje_notario(ficha(), [{**PEGA, "otras": [otra]}]))
         self.assertIn("v1-1", guion.mensaje_secretario({"v1-1": PEGA}, []))
         for r in ("FIRMA", "NO FIRMA", "VISITA INCOMPLETA"):
             self.assertIn("Regular", guion.mensaje_despedida(r, ["Regular"], []))

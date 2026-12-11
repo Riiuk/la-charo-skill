@@ -234,7 +234,7 @@ def _rescatar(ronda: Ronda, paso: dict, trabajo: Path, notas: Path) -> None:
     shutil.rmtree(trabajo, ignore_errors=True)
 
 
-def _encerrar(ronda: Ronda, paso: dict, **datos) -> tuple[Fin, list[dict]]:
+def _encerrar(ronda: Ronda, paso: dict, url: str = "", **datos) -> tuple[Fin, list[dict]]:
     trabajo, notas = _trabajo(ronda, paso), ronda.notas / f"{paso['id']}.jsonl"
     _rescatar(ronda, paso, trabajo, notas)
     fin = encerrar(Encierro(carpeta=trabajo, salida=notas, **datos))
@@ -245,6 +245,15 @@ def _encerrar(ronda: Ronda, paso: dict, **datos) -> tuple[Fin, list[dict]]:
         _rescatar(ronda, paso, trabajo, notas)
         ronda.guardar()
         raise _pausa(fin.uso) if fin.uso else Alto("Se ha llegado al límite de uso.", PAUSA)
+    if url and not responde(url):
+        # Se cayó mientras lo usaban: lo que hayan visto después no dice nada del producto.
+        paso["caidas"] = paso.get("caidas", 0) + 1
+        if paso["caidas"] == 1:
+            _rescatar(ronda, paso, trabajo, notas)
+            ronda.guardar()
+            raise Alto(f"El producto ha dejado de responder durante «{paso['id']}». Hay que mirar por qué y arrancarlo.",
+                       APP_CAIDA)
+        fin = Fin("error", fin.uso, "El producto se cayó dos veces mientras lo probaba.")
     shutil.rmtree(trabajo, ignore_errors=True)
     if fin.motivo == "error" and not apuntes and not paso["intentos"]:
         paso["intentos"] += 1
@@ -261,7 +270,7 @@ def _cerrar(ronda: Ronda, paso: dict, bien: bool, detalle: str = "") -> None:
 def _visita(ronda: Ronda, paso: dict, ficha: Ficha, n: int) -> str:
     _preparar(ronda, ficha)
     fin, apuntes = _encerrar(
-        ronda, paso, instrucciones=guion.charo(n), mensaje=guion.mensaje_charo(ficha), modo="charo",
+        ronda, paso, ficha.url, instrucciones=guion.charo(n), mensaje=guion.mensaje_charo(ficha), modo="charo",
         ids=tuple(e.id for e in ficha.encargos), movil=n == 2, dominios=ficha.dominios)
     despedida = any(a["tipo"] == "despedirse" for a in apuntes)
     _cerrar(ronda, paso, fin.motivo == "acabada" and despedida, fin.detalle or "Se fue sin despedirse.")
@@ -293,26 +302,29 @@ def _juntar(ronda: Ronda, paso: dict) -> str:
     antes = ronda.registro["ultima"]
     al_notario = pegas.incorporar(ronda.registro, grupos, todas, ronda.numero)
     nuevas = [p for p in conocidas if int(p["id"][1:]) > antes]
-    for p in nuevas:
+    for p in (p for p in conocidas if p["evidencia"] == ronda.numero):
         origen = ronda.capturas / p["captura"]
         if p["captura"] and origen.is_file():
             p["captura"] = f"{p['id']}{origen.suffix}"
             shutil.copyfile(origen, ronda.capturas / p["captura"])
     ronda.pasos[-1:-1] = [_paso(f"notario-{id}") for id in al_notario]
     _cerrar(ronda, paso, True)
-    return f"Pegas distintas: {len(nuevas)}. El notario tiene que repetir {len(al_notario)}."
+    return f"Pegas nuevas: {len(nuevas)}. El notario tiene que repetir {len(al_notario)}."
 
 
 def _notario(ronda: Ronda, paso: dict, ficha: Ficha, suyas: list[dict], movil: bool) -> str:
     _preparar(ronda, ficha)
-    _, apuntes = _encerrar(
-        ronda, paso, instrucciones=guion.notario(), mensaje=guion.mensaje_notario(ficha, suyas), modo="notario",
+    fin, apuntes = _encerrar(
+        ronda, paso, ficha.url, instrucciones=guion.notario(), mensaje=guion.mensaje_notario(ficha, suyas), modo="notario",
         ids=tuple(p["id"] for p in suyas), movil=movil, dominios=ficha.dominios)
-    dictamenes = {a["pega"]: a for a in apuntes if a["tipo"] == "dictaminar"}
+    dictamenes = {a["pega"]: a for a in apuntes if a["tipo"] == "dictaminar" and a["comprobado"]}
+    if fin.motivo == "error":
+        dictamenes = {}
     for id, d in dictamenes.items():
         pegas.aplicar(ronda.registro, id, d, ronda.numero)
-    faltan = [p["id"] for p in suyas if p["id"] not in dictamenes]
-    _cerrar(ronda, paso, not faltan, f"El notario no ha podido repetir {', '.join(faltan)}.")
+    faltan = [p["id"] for p in suyas if p["id"] not in dictamenes and p["grave"] is not False]
+    _cerrar(ronda, paso, not faltan, f"El notario no ha podido comprobar {', '.join(faltan)}."
+            f"{' ' + fin.detalle if fin.detalle else ''}")
     if faltan:
         return paso["detalle"]
     if paso["id"] == "repaso":
@@ -329,7 +341,13 @@ def _informe(ronda: Ronda, paso: dict, ficha: Ficha) -> str:
     marcas = [a for a in apuntes if a["tipo"] == "marcar_encargo"]
     adioses = [a for a in apuntes if a["tipo"] == "despedirse"]
     falto = [_que_falto(p) for p in ronda.pasos if p["estado"] == "incompleto"]
-    falto += [f"Nadie probó «{e.texto}»." for e in ficha.encargos if not any(m["encargo"] == e.id for m in marcas)]
+    for e in ficha.encargos:
+        suyas = [m for m in marcas if m["encargo"] == e.id]
+        explicado = any(p["grave"] and p["encargo"] == e.id and p["estado"] != "arreglada" for p in ronda.registro["pegas"])
+        if not suyas:
+            falto.append(f"Nadie probó «{e.texto}».")
+        elif not explicado and not any(m["hecho"] for m in suyas):
+            falto.append(f"Charo no consiguió «{e.texto}» en ninguna visita y no se ha podido comprobar por qué.")
     de_estado = lambda estado: [p for p in ronda.registro["pegas"] if p["estado"] == estado]
     graves = [p for p in de_estado("pendiente") if p["grave"]]
     resultado = pegas.resultado(ronda.registro, falto)
@@ -350,7 +368,7 @@ def _informe(ronda: Ronda, paso: dict, ficha: Ficha) -> str:
         "falto": falto,
     }
     for p in datos["graves"] + datos["quejas"]:
-        origen = ronda.charo / f"ronda-{p['ronda']}" / "capturas" / p["captura"]
+        origen = ronda.charo / f"ronda-{p['evidencia']}" / "capturas" / p["captura"]
         destino = ronda.capturas / p["captura"]
         if p["captura"] and origen.is_file() and not destino.exists():
             shutil.copyfile(origen, destino)
@@ -370,7 +388,7 @@ def _encargo(encargo, marcas: list[dict], graves: list[dict]) -> dict:
     suyas = [m for m in marcas if m["encargo"] == encargo.id]
     mal = any(g["encargo"] == encargo.id for g in graves)
     cuadran = [m for m in suyas if m["hecho"] != mal] or suyas
-    return {"texto": encargo.texto, "hecho": bool(suyas) and not mal,
+    return {"texto": encargo.texto, "hecho": any(m["hecho"] for m in suyas) and not mal,
             "comentario": cuadran[-1]["comentario"] if cuadran else "No llegó a probarlo"}
 
 

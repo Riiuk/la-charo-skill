@@ -37,7 +37,7 @@ class PruebaRonda(unittest.TestCase):
         self.charo.mkdir(parents=True)
         self.ficha(BUENA)
         self.llamadas, self.visitas, self.dictamenes, self.fines = [], {}, {}, {}
-        self.informes = []
+        self.informes, self.caidas = [], []
         self.viva = True
         for nombre, valor in (("encerrar", self.encerrar), ("CACHE", raiz / "cache"),
                               ("preguntar", lambda *a: "Yo esto no lo firmo."),
@@ -67,12 +67,15 @@ class PruebaRonda(unittest.TestCase):
                 {"pegas": [i], "misma_que": "C1" if "C1" in e.conocidas else ""} for i in e.ids]}]
         else:
             apuntes = [{"tipo": "dictaminar", "pega": i, "explicacion": "Visto", "pistas": [], "captura": "",
-                        **d} for i in e.ids if (d := self.dictamenes.get(i, dict(
+                        "comprobado": True, **d} for i in e.ids if (d := self.dictamenes.get(i, dict(
                             vuelve_a_pasar=True, condicion=1, aviso_a_la_vista=False)))]
         (e.carpeta / "capturas").mkdir(parents=True)
         (e.carpeta / "capturas" / "a.png").write_bytes(b"imagen de " + paso.encode())
         with e.salida.open("a", encoding="utf-8") as f:
             f.writelines(json.dumps(a) + "\n" for a in apuntes)
+        if paso in self.caidas:
+            self.caidas.remove(paso)
+            self.viva = False
         return self.fines.pop(paso, Fin("acabada"))
 
     def empieza(self, **k):
@@ -215,6 +218,63 @@ class PruebaRonda(unittest.TestCase):
         codigo, mensaje = self.paso()
         self.assertEqual((codigo, self.llamadas, self.pasos()["visita-1"]), (3, [], "pendiente"))
         self.assertIn("http://127.0.0.1:8941/", mensaje)
+
+    def test_si_el_producto_se_cae_a_mitad_la_visita_se_repite(self):
+        self.visitas["visita-3"] = [pega(titulo="No carga"), marca("E1", False), marca("E2"), marca("E3"), ADIOS]
+        self.caidas = ["visita-3"]
+        self.empieza()
+        codigo, mensaje = self.hasta_el_final()
+        self.assertEqual((codigo, self.pasos()["visita-3"]), (3, "pendiente"))
+        self.assertIn("ha dejado de responder", mensaje)
+        self.viva = True
+        self.visitas.clear()
+        self.assertEqual(self.hasta_el_final()[0], 10)
+        self.assertEqual([e.salida.stem for e in self.llamadas].count("visita-3"), 2)
+
+    def test_si_se_cae_dos_veces_no_firma(self):
+        self.caidas = ["visita-3", "visita-3"]
+        self.empieza()
+        for _ in range(2):
+            codigo = self.hasta_el_final()[0]
+            self.viva = True
+        self.assertEqual(self.hasta_el_final()[0], 10)
+        datos = json.loads(self.ultima("datos.json").read_text())
+        self.assertEqual(datos["resultado"], "VISITA INCOMPLETA")
+        self.assertIn("se cayó", datos["falto"][0])
+
+    def test_si_se_cae_al_repetirla_el_notario_no_vale_su_dictamen(self):
+        self.visitas["visita-1"] = [pega(), *TODOS, ADIOS]
+        self.dictamenes["C1"] = dict(vuelve_a_pasar=False, condicion=0, aviso_a_la_vista=False)
+        self.caidas = ["notario-C1", "notario-C1"]
+        self.empieza()
+        for _ in range(2):
+            self.hasta_el_final()
+            self.viva = True
+        self.hasta_el_final()
+        self.assertEqual(json.loads(self.ultima("datos.json").read_text())["resultado"], "VISITA INCOMPLETA")
+
+    def test_el_notario_que_no_ha_podido_comprobarlo(self):
+        self.visitas["visita-1"] = [pega(), *TODOS, ADIOS]
+        self.dictamenes["C1"] = dict(comprobado=False, vuelve_a_pasar=False, condicion=0, aviso_a_la_vista=False)
+        self.assertEqual(self.ronda_entera()["resultado"], "VISITA INCOMPLETA")
+
+    def test_una_queja_sin_comprobar_no_esta_arreglada_ni_estorba(self):
+        self.visitas["visita-1"] = [pega("me_molesta"), *TODOS, ADIOS]
+        self.ronda_entera()
+        self.visitas.clear()
+        self.dictamenes["C1"] = dict(comprobado=False, vuelve_a_pasar=False, condicion=0, aviso_a_la_vista=False)
+        datos = self.ronda_entera()
+        self.assertEqual((datos["resultado"], datos["arregladas"], len(datos["quejas"])), ("FIRMA", [], 1))
+
+    def test_un_encargo_que_nadie_consigue_no_se_firma(self):
+        for n in (1, 2, 3):
+            self.visitas[f"visita-{n}"] = [pega(), marca("E1", False, "No carga nada"), marca("E2"), marca("E3"), ADIOS]
+        self.dictamenes["C1"] = self.dictamenes["C2"] = self.dictamenes["C3"] = dict(
+            vuelve_a_pasar=False, condicion=0, aviso_a_la_vista=False)
+        datos = self.ronda_entera()
+        self.assertEqual(datos["resultado"], "VISITA INCOMPLETA")
+        self.assertIn("no consiguió «Pedir hora para el viernes»", datos["falto"][0])
+        self.assertFalse(datos["encargos"][0]["hecho"])
 
     def test_con_el_uso_al_88_no_empieza(self):
         self.empieza()

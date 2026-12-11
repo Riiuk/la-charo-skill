@@ -59,6 +59,8 @@ HERRAMIENTAS = {
     "notario": {
         "dictaminar": ("Da tu dictamen sobre una pega, después de repetirla.", {
             "pega": texto("C1, C2…"),
+            "comprobado": opcion("Si lo has podido comprobar. Falso si el producto no responde o no has llegado a "
+                                 "ver lo que había que ver."),
             "vuelve_a_pasar": opcion("Si al repetir los pasos ha vuelto a pasar."),
             "condicion": {"type": "integer", "minimum": 0, "maximum": 3,
                           "description": "La condición que cumple: 1, 2 o 3. 0 si ninguna."},

@@ -38,11 +38,15 @@ def notario() -> str:
 
 
 def mensaje_notario(f: Ficha, pegas: list[dict]) -> str:
+    def como(p):
+        return (f"Dónde: {p['donde']}{' (en el móvil)' if p.get('movil') else ''}\nPasos:\n"
+                + "\n".join(f"  {n}. {paso}" for n, paso in enumerate(p["pasos"], 1))
+                + f"\nQué pasaba: {p['pasa']}")
+
     fichas = "\n\n".join(
-        f"{p['id']}. {p['titulo']}\nDónde: {p['donde']}"
-        f"{' (en el móvil)' if p.get('movil') else ''}\nPasos:\n"
-        + "\n".join(f"  {n}. {paso}" for n, paso in enumerate(p["pasos"], 1))
-        + f"\nQué pasaba: {p['pasa']}\nQué debería pasar: {p['deberia']}" for p in pegas)
+        f"{p['id']}. {p['titulo']}\n{como(p)}\nQué debería pasar: {p['deberia']}"
+        + "".join(f"\n\n{p['id']}, de otra manera (si pasa de cualquiera de ellas, vuelve a pasar):\n{como(o)}"
+                  for o in p.get("otras", [])) for p in pegas)
     return (f"El producto: {f.que_es}\nPara quién es: {f.para_quien}. "
             f"{'Esa persona sabe: ' + f.que_sabe if f.que_sabe else 'No hace falta que sepa nada.'}\n"
             f"{_acceso(f)}\n\nLas pegas:\n\n{fichas}")

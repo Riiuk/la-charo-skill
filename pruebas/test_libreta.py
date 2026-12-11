@@ -18,7 +18,7 @@ PEGA = {
     "captura": "p.png",
     "marca": "8,80,246,22",
 }
-DICTAMEN = {"pega": "C1", "vuelve_a_pasar": True, "condicion": 2, "aviso_a_la_vista": False,
+DICTAMEN = {"pega": "C1", "comprobado": True, "vuelve_a_pasar": True, "condicion": 2, "aviso_a_la_vista": False,
             "explicacion": "Salen tres", "pistas": ["tres POST"], "captura": ""}
 
 
