@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$titulo</title>
+<style>
+$fuentes
+*{box-sizing:border-box}
+body{margin:0;padding:44px 20px 60px;font:17px/1.5 'Atkinson Hyperlegible Next',system-ui,sans-serif;color:#20254a;background-color:#e6ebf8;background-image:linear-gradient(90deg,#8ea2dd1c 50%,transparent 50%),linear-gradient(#8ea2dd1c 50%,transparent 50%);background-size:56px 56px}
+h1,h2,h3,p,ol,ul{margin:0}
+ol,ul{padding:0;list-style:none}
+p,h3,li,span{overflow-wrap:anywhere}
+.hoja{position:relative;max-width:960px;margin:0 auto 34px;background:#fff;padding:34px 40px 40px;box-shadow:0 1px 2px #2a356933,0 14px 34px #2a356926}
+.amarilla{background:#fff2a8}.rosa{background:#ffd9e3}
+h1{font-size:clamp(30px,5vw,48px);line-height:1;font-weight:800;color:#36448a;letter-spacing:-.01em}
+h2{font-size:26px;font-weight:800;color:#36448a;line-height:1.15}
+h3{font-size:19px;line-height:1.3;margin:12px 0 8px}
+.ejemplar{color:#5a659c;margin-top:8px}
+.amarilla .ejemplar{color:#5f5410}.rosa .ejemplar{color:#7a3048}
+.suya{color:#1a3bab;font-size:19px;font-weight:500}
+.et{display:block;font-size:14px;color:#5a659c}
+.cabecera{display:grid;grid-template-columns:1fr 132px;gap:24px;align-items:start;margin-bottom:22px}
+.carnet{background:#f3e6d6;border:5px solid #fff;box-shadow:0 1px 5px #0004;transform:rotate(3deg);position:relative}
+.carnet::before{content:"";position:absolute;top:-11px;left:50%;width:30px;height:7px;margin-left:-15px;border:2px solid #8d93a3;border-bottom:0;border-radius:2px 2px 0 0}
+.carnet svg{display:block;width:100%;height:auto}
+.m-si{display:none}.contenta .m-si{display:inline}.contenta .m-no{display:none}
+.sello{position:absolute;top:26px;right:176px;transform:rotate(-9deg);border:5px solid;border-radius:8px;padding:5px 18px 3px;font:800 44px/1.1 Sello,Impact,sans-serif;mix-blend-mode:multiply;text-align:center}
+.sello small{display:block;font-size:14px;border-top:2px solid;margin-top:2px;padding:2px 0}
+.sello.no{color:#cf1730}.sello.si{color:#0a7d4b}.sello.falta{color:#5d6270;font-size:30px;top:44px}
+.campos{display:grid;grid-template-columns:repeat(12,1fr);border:1.5px solid #7f8cc9}
+.campo{padding:7px 12px 9px;border:solid #b5bee6;border-width:0 1px 1px 0}
+.c7{grid-column:span 7}.c5{grid-column:span 5}.c3{grid-column:span 3}.c2{grid-column:span 2}
+.encargo{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:6px 0}
+.encargo small{display:block;font-size:inherit;color:#5a659c}
+.casilla{width:24px;height:24px;border:1.5px solid #7f8cc9;position:relative;background:#fff}
+.casilla svg{position:absolute;inset:-7px;width:36px;height:36px;fill:none;stroke-width:3.4;stroke-linecap:round}
+.bloque{margin-top:34px}
+.grave{display:grid;grid-template-columns:1fr 320px;gap:20px 32px;padding:26px 0;border-top:1.5px solid #b5bee6}
+h2+.grave{border-top:0}
+.grave.ancha{grid-template-columns:1fr}
+.num{font-weight:800;font-size:18px}
+.grave .num{color:#cf1730}
+.pasos{counter-reset:p}
+.pasos li{counter-increment:p;padding-left:28px;position:relative;margin:4px 0}
+.pasos li::before{content:counter(p)".";position:absolute;left:4px;color:#5a659c;font-weight:600}
+.foto{position:relative;align-self:start;transform:rotate(1.2deg);box-shadow:0 2px 10px #0003}
+.ancha .foto{transform:rotate(.4deg)}
+.foto img{display:block;width:100%;border:1px solid #c9ccd8}
+.foto .clip{position:absolute;top:-22px;right:26px;width:22px;z-index:2}
+.foto .boli{position:absolute;overflow:visible}
+.foto .boli path{fill:none;stroke:#d3122c;stroke-width:3.5;stroke-linecap:round}
+.lista{margin-top:12px}
+.lista li{padding:6px 0}
+.lista .num{margin-right:10px}
+.firma{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #7f8cc9;margin-top:24px}
+.firma>div{padding:8px 12px;min-height:132px;position:relative}
+.firma>div+div{border-left:1.5px solid #7f8cc9}
+.firma b{display:block;font-size:26px;font-weight:800;margin-top:6px}
+.rubrica{display:block;font:400 27px/2 Firma,cursive;color:#1a3bab;transform:rotate(-5deg);margin:14px 0 0 12px;white-space:nowrap}
+.firma svg{position:absolute;left:24px;bottom:8px;width:75%;max-width:300px;height:46px;fill:none;stroke:#1a3bab;stroke-width:2.2;stroke-linecap:round}
+.queja{display:grid;grid-template-columns:44px 1fr 1fr;gap:20px;padding:14px 0;border-top:1px solid #0002;align-items:baseline}
+.queja:first-child{margin-top:14px}
+.fecha{text-align:center;color:#5a659c}
+@media(max-width:820px){
+  body{padding:20px 10px 40px}
+  .hoja{padding:24px 18px 28px}
+  .cabecera{grid-template-columns:1fr 92px}
+  .sello{position:static;display:inline-block;margin:0 0 16px;font-size:34px}
+  .sello.falta{font-size:24px}
+  .grave,.queja,.firma{grid-template-columns:1fr}
+  .queja{gap:6px}
+  .firma>div+div{border-left:0;border-top:1.5px solid #7f8cc9}
+  .campo{grid-column:span 12}
+}
+@media print{body{background:none;padding:0}.hoja{box-shadow:none;break-inside:auto}.grave,.queja{break-inside:avoid}}
+</style>
+</head>
+<body class="$humor">
+<main>
+<article class="hoja">
+  <span class="sello $clase">$resultado<small>$coletilla</small></span>
+  <div class="cabecera">
+    <div><h1>Hoja de<br>reclamaciones</h1><p class="ejemplar">Ejemplar blanco, para el que le da al tecladito</p></div>
+    <div class="carnet">$charo</div>
+  </div>
+  <div class="campos">
+    <div class="campo c7"><span class="et">Reclamante</span><span class="suya">Rosario Cifuentes, «Charo»</span></div>
+    <div class="campo c5"><span class="et">Edad</span><span class="suya">68, muy bien llevados</span></div>
+    <div class="campo c7"><span class="et">App reclamada</span><span class="suya">$producto</span></div>
+    <div class="campo c2"><span class="et">Versión</span><span class="suya">$version</span></div>
+    <div class="campo c3"><span class="et">Visita</span><span class="suya">$visita</span></div>
+    <div class="campo c7"><span class="et">Exponga su opinión</span><p class="suya">$opinion</p></div>
+    <div class="campo c5"><span class="et">A qué venía</span>$encargos</div>
+  </div>
+  $motivos
+  <div class="firma">
+    <div><span class="et">La app pasa a producción</span><b>$produccion</b></div>
+    <div><span class="et">Firma de la reclamante</span>$firma</div>
+  </div>
+</article>
+$quejas
+<article class="hoja rosa"><h2>Lo que le ha gustado</h2><p class="ejemplar">Ejemplar rosa</p>$gustado</article>
+</main>
+<p class="fecha">$fecha</p>
+</body>
+</html>

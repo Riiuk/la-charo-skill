@@ -1,0 +1,30 @@
+<svg viewBox="0 0 200 214" role="img" aria-label="Retrato de La Charo">
+  <!-- pelo por detrás -->
+  <g fill="#6f84cf"><circle cx="100" cy="70" r="62"/><circle cx="44" cy="88" r="30"/><circle cx="156" cy="88" r="30"/><circle cx="50" cy="122" r="24"/><circle cx="150" cy="122" r="24"/><circle cx="62" cy="46" r="32"/><circle cx="138" cy="46" r="32"/></g>
+  <!-- blusa -->
+  <path d="M18 214c2-38 34-52 62-54h40c28 2 60 16 62 54z" fill="#c23b63"/>
+  <g fill="#f7c9d6"><circle cx="44" cy="196" r="6"/><circle cx="72" cy="206" r="5"/><circle cx="156" cy="196" r="6"/><circle cx="130" cy="205" r="5"/><circle cx="60" cy="178" r="4"/><circle cx="142" cy="178" r="4"/></g>
+  <path d="M82 148h36v18c0 12-36 12-36 0z" fill="#e0ae90"/>
+  <!-- cara -->
+  <path d="M55 102c0-34 20-48 45-48s45 14 45 48c0 36-22 56-45 56s-45-20-45-56z" fill="#f2c8ab"/>
+  <!-- perlas -->
+  <g fill="#fffdf5" stroke="#d8cfb8"><circle cx="76" cy="168" r="5"/><circle cx="86" cy="174" r="5"/><circle cx="97" cy="177" r="5"/><circle cx="108" cy="176" r="5"/><circle cx="118" cy="172" r="5"/><circle cx="126" cy="166" r="5"/><circle cx="52" cy="128" r="5"/><circle cx="148" cy="128" r="5"/></g>
+  <!-- rizos de delante -->
+  <g fill="#8fa2e6"><circle cx="64" cy="66" r="20"/><circle cx="88" cy="55" r="20"/><circle cx="114" cy="55" r="20"/><circle cx="137" cy="66" r="20"/><circle cx="100" cy="28" r="22"/><circle cx="72" cy="34" r="20"/><circle cx="128" cy="34" r="20"/></g>
+  <g fill="none" stroke="#b7c4f4" stroke-width="3.5" stroke-linecap="round"><path d="M55 66a10 10 0 0 1 14-8M80 54a10 10 0 0 1 14-7M106 53a10 10 0 0 1 14-6M92 24a12 12 0 0 1 16-7M64 32a10 10 0 0 1 13-7M122 31a10 10 0 0 1 13-5"/></g>
+  <!-- colorete -->
+  <g fill="#ee9aa0" opacity=".65"><ellipse cx="68" cy="126" rx="9" ry="6"/><ellipse cx="132" cy="126" rx="9" ry="6"/></g>
+  <!-- ojos -->
+  <g fill="#fff"><ellipse cx="80" cy="107" rx="10" ry="8"/><ellipse cx="120" cy="107" rx="10" ry="8"/></g>
+  <g class="m-no"><g fill="#2b2440"><circle cx="82" cy="109" r="4.4"/><circle cx="118" cy="109" r="4.4"/></g><path d="M69 99h22v7H69zM109 99h22v7h-22z" fill="#9db0e8"/></g>
+  <g class="m-si"><g fill="#2b2440"><circle cx="83" cy="106" r="4.4"/><circle cx="123" cy="106" r="4.4"/></g><path d="M69 98h22v4H69zM109 98h22v4h-22z" fill="#9db0e8"/></g>
+  <!-- cejas -->
+  <g fill="none" stroke="#6b4632" stroke-width="3.2" stroke-linecap="round"><path class="m-no" d="M68 86l22 7M132 80c-8-4-16 0-22 8"/><path class="m-si" d="M68 89c6-5 14-6 21-3M111 83c7-6 15-5 21 1"/></g>
+  <!-- gafas -->
+  <g fill="none" stroke="#8c1d45" stroke-width="4" stroke-linejoin="round"><path d="M62 97l34 3c0 14-5 20-16 20s-17-7-18-23zM138 97l-34 3c0 14 5 20 16 20s17-7 18-23zM96 102c3-3 5-3 8 0"/></g>
+  <path d="M62 98c-12 10-14 34-4 62M138 98c12 10 14 34 4 62" fill="none" stroke="#d6a419" stroke-width="2.4" stroke-dasharray="2.5 4" stroke-linecap="round"/>
+  <path d="M100 108c-3 9-7 14-2 17 3 1 6 1 8-1" fill="none" stroke="#c98d6e" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- boca -->
+  <path class="m-no" d="M84 144c6-9 12-9 16-6 4-3 10-3 16 6-6-3-10-3-16-3s-10 0-16 3z" fill="#c8102e"/>
+  <path class="m-si" d="M84 138c8 4 20 5 34-4-2 12-12 15-19 14s-12-5-15-10z" fill="#c8102e"/>
+</svg>
